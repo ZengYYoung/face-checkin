@@ -16,6 +16,24 @@ curl.exe --fail http://127.0.0.1:8080/api/v1/health
 
 执行 `mvn package` 生成 `target/face-checkin-backend-0.1.0-SNAPSHOT.jar`。
 
-## 注册阶段与 FRS 的对接项
+## 启用注册与 FRS
 
-Week 1 约定的注册顺序是检测照片、写入 FRS 人脸库、保存标准照并提交用户与照片映射。与杨迪涵联调时需要确认 FRS 区域和人脸库配置、检测单人脸的方法、入库返回的 `face_id`、数据库提交失败时删除该人脸的方法，以及服务失败和超时的反馈。`face_photos.face_id` 保存 FRS 返回值，`photo_path` 指向后端私有目录。详见 [Week 1 系统设计](../docs/week1/人脸签到系统简要设计.md)。
+启用注册时设置 `FACE_CHECKIN_FRS_ENABLED=true`，并为后端进程提供 `FRS_REGION`、`FRS_PROJECT_ID`、`FRS_FACE_SET_NAME`、`HUAWEICLOUD_SDK_AK` 和 `HUAWEICLOUD_SDK_SK`。使用已经创建的人脸库，IAM 凭据应有检测、入库和删除权限。凭据放在运行环境中。默认关闭 FRS 时，健康检查可用，注册返回 `503 FACE_SERVICE_UNAVAILABLE`。
+
+`POST /api/v1/users` 接收 `studentNo`、`name`、`password` 和 `photo` 四个表单字段。后端先检测是否恰好一张脸，再入库并保存标准照，最后在同一个事务写入 `users` 与 `face_photos`。标准照保存在 `FACE_CHECKIN_PHOTO_DIR` 指定的私有目录，默认是工作目录下的 `private/face-photos`，数据库保存相对于该目录的文件名。部署时为此设置一个可持久保存且不在 Nginx 站点目录下的位置。
+
+Spring Boot 默认读取代理转发头并只监听本机。Vite 和 Nginx 需要传递原始站点的主机名、端口和协议，以便后端校验注册请求的来源。以下配置用于现有 HTTPS 站点的 `location /api/`：
+
+```nginx
+client_max_body_size 6m;
+proxy_set_header Host $http_host;
+proxy_set_header Forwarded "";
+proxy_set_header X-Forwarded-Host $http_host;
+proxy_set_header X-Forwarded-Port $server_port;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header X-Forwarded-Prefix "";
+proxy_set_header X-Forwarded-Ssl "";
+proxy_pass http://127.0.0.1:8080;
+```
+
+后续保存失败时，后端尝试删除本次新增的标准照文件及云端记录。云端清理使用此次注册的 UUID 作为 `external_image_id`，清理失败时服务日志记录该 ID，供联调人员核对并重试。详见 [Week 1 系统设计](../docs/week1/人脸签到系统简要设计.md)。
