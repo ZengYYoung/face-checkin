@@ -1,18 +1,12 @@
 package com.facecheckin.backend.registration;
 
+import com.facecheckin.backend.api.ApiException;
 import org.springframework.http.HttpStatus;
 
-final class RegistrationException extends RuntimeException {
-
-    final HttpStatus status;
-    final String code;
-    final String field;
+final class RegistrationException extends ApiException {
 
     RegistrationException(HttpStatus status, String code, String message, String field) {
-        super(message);
-        this.status = status;
-        this.code = code;
-        this.field = field;
+        super(status, code, message, field);
     }
 
     static RegistrationException faceServiceUnavailable() {

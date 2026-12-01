@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.UUID;
 
+import com.facecheckin.backend.account.UserResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -41,7 +42,7 @@ class RegistrationService {
         this.photoDirectory = Path.of(photoDirectory).toAbsolutePath().normalize();
     }
 
-    RegistrationResult register(String studentNo, String name, String password, MultipartFile upload)
+    UserResponse register(String studentNo, String name, String password, MultipartFile upload)
             throws IOException {
         String trimmedName = name.strip();
         validateFields(studentNo, trimmedName, password);
@@ -87,7 +88,7 @@ class RegistrationService {
             cleanUp(enrollment, id, fileCreated ? file : null);
             throw failure;
         }
-        return new RegistrationResult(id, studentNo, trimmedName, "STUDENT", true);
+        return new UserResponse(id, studentNo, trimmedName, "STUDENT", true);
     }
 
     private static void validateFields(String studentNo, String name, String password) {
@@ -121,5 +122,4 @@ class RegistrationService {
         }
     }
 
-    record RegistrationResult(String id, String studentNo, String name, String role, boolean hasFacePhoto) {}
 }

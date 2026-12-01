@@ -4,12 +4,14 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import com.facecheckin.backend.api.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.transaction.TransactionException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -24,20 +26,25 @@ class RegistrationExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(RegistrationExceptionHandler.class);
 
-    @ExceptionHandler(RegistrationException.class)
-    ResponseEntity<Map<String, String>> registrationFailure(RegistrationException error) {
+    @ExceptionHandler(ApiException.class)
+    ResponseEntity<Map<String, String>> apiFailure(ApiException error) {
         return error(error.status, error.code, error.getMessage(), error.field);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<Map<String, String>> tooLarge() {
-        return registrationFailure(RegistrationPhoto.tooLarge());
+        return apiFailure(RegistrationPhoto.tooLarge());
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     ResponseEntity<Map<String, String>> unsupportedMedia() {
         return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
-                "请使用表单上传标准照。", null);
+                "请检查请求的数据格式。", null);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<Map<String, String>> invalidBody() {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "无法读取请求内容。", null);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)

@@ -3,6 +3,7 @@ package com.facecheckin.backend.registration;
 import java.io.IOException;
 import java.util.List;
 
+import com.facecheckin.backend.account.UserResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -24,7 +25,7 @@ class RegistrationController {
     }
 
     @PostMapping(path = "/api/v1/users", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<RegistrationService.RegistrationResult> register(
+    ResponseEntity<UserResponse> register(
             @RequestParam("studentNo") String studentNo,
             @RequestParam("name") String name,
             @RequestParam("password") String password,
