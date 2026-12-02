@@ -1,5 +1,7 @@
 package com.facecheckin.backend.account;
 
+import java.util.List;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
@@ -16,6 +18,14 @@ interface AccountMapper {
 
     @Select(SELECT_ACCOUNT + " WHERE u.id = #{id}")
     Account findAccount(String id);
+
+    String STUDENT_FILTER = " WHERE u.role = 'STUDENT' AND (#{studentNo} IS NULL OR u.student_no = #{studentNo})";
+
+    @Select(SELECT_ACCOUNT + STUDENT_FILTER + " ORDER BY u.student_no LIMIT #{size} OFFSET #{offset}")
+    List<Account> findStudents(String studentNo, int size, long offset);
+
+    @Select("SELECT COUNT(*) FROM users u" + STUDENT_FILTER)
+    long countStudents(String studentNo);
 
     record Credentials(String id, String passwordHash) {}
 

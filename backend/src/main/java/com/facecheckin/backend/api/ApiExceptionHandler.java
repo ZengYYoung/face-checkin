@@ -1,14 +1,15 @@
-package com.facecheckin.backend.registration;
+package com.facecheckin.backend.api;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import com.facecheckin.backend.api.ApiException;
+import com.facecheckin.backend.face.FacePhoto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -22,18 +23,18 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 @RestControllerAdvice
-class RegistrationExceptionHandler {
+class ApiExceptionHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(RegistrationExceptionHandler.class);
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<Map<String, String>> apiFailure(ApiException error) {
-        return error(error.status, error.code, error.getMessage(), error.field);
+        return error(error.status, error.code, error.getMessage(), error.field, error.retryAfter);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<Map<String, String>> tooLarge() {
-        return apiFailure(RegistrationPhoto.tooLarge());
+        return apiFailure(FacePhoto.tooLarge());
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
@@ -49,12 +50,12 @@ class RegistrationExceptionHandler {
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     ResponseEntity<Map<String, String>> missingField(MissingServletRequestParameterException error) {
-        return error(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "请补齐注册信息。", error.getParameterName());
+        return error(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "请补齐请求字段。", error.getParameterName());
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
     ResponseEntity<Map<String, String>> missingPart(MissingServletRequestPartException error) {
-        return error(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "请上传标准照。", error.getRequestPartName());
+        return error(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "请补齐上传内容。", error.getRequestPartName());
     }
 
     @ExceptionHandler(MultipartException.class)
@@ -70,12 +71,21 @@ class RegistrationExceptionHandler {
 
     private static ResponseEntity<Map<String, String>> error(
             HttpStatus status, String code, String message, String field) {
+        return error(status, code, message, field, null);
+    }
+
+    private static ResponseEntity<Map<String, String>> error(
+            HttpStatus status, String code, String message, String field, Integer retryAfter) {
         Map<String, String> body = new LinkedHashMap<>();
         body.put("code", code);
         body.put("message", message);
         if (field != null) {
             body.put("field", field);
         }
-        return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).body(body);
+        var response = ResponseEntity.status(status).cacheControl(CacheControl.noStore());
+        if (retryAfter != null) {
+            response.header(HttpHeaders.RETRY_AFTER, retryAfter.toString());
+        }
+        return response.body(body);
     }
 }

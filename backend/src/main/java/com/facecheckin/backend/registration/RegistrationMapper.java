@@ -18,10 +18,4 @@ interface RegistrationMapper {
     void insertStudent(@Param("id") String id, @Param("studentNo") String studentNo,
             @Param("name") String name, @Param("passwordHash") String passwordHash);
 
-    @Insert("""
-            INSERT INTO face_photos (user_id, face_id, photo_path)
-            VALUES (#{userId}, #{faceId}, #{photoPath})
-            """)
-    void insertPhoto(@Param("userId") String userId, @Param("faceId") String faceId,
-            @Param("photoPath") String photoPath);
 }

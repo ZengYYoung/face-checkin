@@ -1,21 +1,27 @@
-package com.facecheckin.backend.registration;
+package com.facecheckin.backend.face;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.List;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 
+import com.facecheckin.backend.api.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 
-record RegistrationPhoto(byte[] original, byte[] forFrs, String extension) {
+public record FacePhoto(byte[] original, byte[] forFrs, String extension) {
 
     private static final long MAX_BYTES = 5L * 1024 * 1024;
     private static final int MAX_FRS_DIMENSION = 4095;
 
-    static RegistrationPhoto read(MultipartFile upload) throws IOException {
+    public static FacePhoto read(List<MultipartFile> photos) throws IOException {
+        if (photos.size() != 1) {
+            throw ApiException.invalid("photo", "请上传一张照片。");
+        }
+        MultipartFile upload = photos.get(0);
         if (upload.isEmpty()) {
             throw invalidImage();
         }
@@ -52,7 +58,7 @@ record RegistrationPhoto(byte[] original, byte[] forFrs, String extension) {
                 readParameters.setSourceSubsampling(subsampling, subsampling, 0, 0);
                 var decoded = reader.read(0, readParameters);
                 if (subsampling == 1) {
-                    return new RegistrationPhoto(original, original, extension);
+                    return new FacePhoto(original, original, extension);
                 }
 
                 var resized = new ByteArrayOutputStream();
@@ -62,7 +68,7 @@ record RegistrationPhoto(byte[] original, byte[] forFrs, String extension) {
                 if (resized.size() > MAX_BYTES) {
                     throw tooLarge();
                 }
-                return new RegistrationPhoto(original, resized.toByteArray(), extension);
+                return new FacePhoto(original, resized.toByteArray(), extension);
             } finally {
                 reader.dispose();
             }
@@ -71,18 +77,18 @@ record RegistrationPhoto(byte[] original, byte[] forFrs, String extension) {
         }
     }
 
-    static RegistrationException invalidImage() {
-        return new RegistrationException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_IMAGE",
+    static ApiException invalidImage() {
+        return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_IMAGE",
                 "无法读取照片，请重新拍摄或选择。", "photo");
     }
 
-    static RegistrationException tooLarge() {
-        return new RegistrationException(HttpStatus.PAYLOAD_TOO_LARGE, "PHOTO_TOO_LARGE",
+    public static ApiException tooLarge() {
+        return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "PHOTO_TOO_LARGE",
                 "照片超过 5 MiB，请压缩后重试。", "photo");
     }
 
-    static RegistrationException unsupportedFormat() {
-        return new RegistrationException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
+    static ApiException unsupportedFormat() {
+        return new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
                 "请选择 JPEG 或 PNG 照片。", "photo");
     }
 }

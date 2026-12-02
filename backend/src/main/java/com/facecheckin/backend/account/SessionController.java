@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.cors.CorsUtils;
 
 @RestController
 @RequestMapping("/api/v1/sessions")
@@ -31,7 +30,7 @@ class SessionController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<SessionResponse> login(@RequestBody LoginBody body, HttpServletRequest request) {
-        requireSameOrigin(request);
+        ApiException.requireSameOrigin(request);
         var user = sessions.login(body.studentNo(), body.password(), request);
         return ResponseEntity.created(URI.create("/api/v1/sessions/current"))
                 .cacheControl(CacheControl.noStore()).body(new SessionResponse(user));
@@ -39,13 +38,13 @@ class SessionController {
 
     @GetMapping("/current")
     ResponseEntity<SessionResponse> current(HttpServletRequest request) {
-        var user = sessions.requireAccount(request).toResponse();
+        var user = sessions.requireUser(request);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new SessionResponse(user));
     }
 
     @DeleteMapping("/current")
     ResponseEntity<Void> logout(HttpServletRequest request) {
-        requireSameOrigin(request);
+        ApiException.requireSameOrigin(request);
         sessions.logout(request);
         var config = request.getServletContext().getSessionCookieConfig();
         ResponseCookie expired = ResponseCookie.from(config.getName(), "")
@@ -53,12 +52,6 @@ class SessionController {
                 .httpOnly(config.isHttpOnly()).sameSite("Lax").build();
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.SET_COOKIE, expired.toString()).build();
-    }
-
-    private static void requireSameOrigin(HttpServletRequest request) {
-        if (CorsUtils.isCorsRequest(request)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "请从本站操作账号。", null);
-        }
     }
 
     record LoginBody(String studentNo, String password) {}

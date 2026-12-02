@@ -1,0 +1,19 @@
+[Unit]
+Description=Face Check-in Spring Boot API
+After=network.target mysql.service
+Requires=mysql.service
+
+[Service]
+User=face-checkin
+Group=face-checkin
+WorkingDirectory=/opt/face-checkin
+EnvironmentFile=/etc/face-checkin/face-checkin.env
+StateDirectory=face-checkin
+StateDirectoryMode=0750
+UMask=0027
+ExecStart=/usr/bin/java -jar /opt/face-checkin/backend.jar
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

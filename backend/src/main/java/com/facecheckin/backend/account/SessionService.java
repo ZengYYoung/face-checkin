@@ -10,7 +10,7 @@ import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
-class SessionService {
+public class SessionService {
 
     private static final String USER_ID = SessionService.class.getName() + ".userId";
 
@@ -45,7 +45,7 @@ class SessionService {
         return account.toResponse();
     }
 
-    AccountMapper.Account requireAccount(HttpServletRequest request) {
+    public UserResponse requireUser(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session == null) {
             throw unauthenticated();
@@ -64,7 +64,7 @@ class SessionService {
             logout(request);
             throw unauthenticated();
         }
-        return account;
+        return account.toResponse();
     }
 
     void logout(HttpServletRequest request) {
